@@ -47,7 +47,7 @@ def figv1():
     kstar_p1 = 1 / g                       # SUM & Welford variance (p=1)
     kstar_p2 = (1 / g) ** 0.5              # one-pass variance (p=2)
 
-    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    fig, ax = plt.subplots(figsize=(6.4, 3.65))
     ax.fill_between(n, kstar_p2, 1e18, color="#fbe9e2", zorder=0)
     ax.fill_between(n, kstar_p1, kstar_p2, color="#eaf3fb", zorder=0)
 
@@ -60,15 +60,16 @@ def figv1():
                 xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=BLUE, va="center")
     ax.annotate(r"$p{=}2$: decidable only to $\kappa\sim10^{6}$", xy=(n[-1], kstar_p2[-1]),
                 xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=VERM, va="center")
-    ax.text(3e2, 4e14, "INDETERMINATE for one-pass variance,\nstill decidable for Welford / SUM",
-            fontsize=8, color=MUTED, va="top")
+    ax.text(2.4e4, 2.2e8, "INDETERMINATE for one-pass variance,\nstill decidable for Welford / SUM",
+            fontsize=7.8, color=INK, va="center", ha="left",
+            bbox=dict(boxstyle="round,pad=0.22", fc="#eaf3fb", ec="none", alpha=0.88))
 
     # the measured gap at n=10^4
-    ax.annotate("", xy=(1e4, kstar_p1[np.argmin(abs(n - 1e4))]),
-                xytext=(1e4, kstar_p2[np.argmin(abs(n - 1e4))]),
-                arrowprops=dict(arrowstyle="<->", color=INK, linewidth=1.0))
-    ax.text(1.2e4, 3e8, r"$\sim\!10^{6}\times$ narrower", fontsize=7.8, color=INK, rotation=90,
-            va="center")
+    idx = np.argmin(abs(n - 1e4))
+    ax.annotate("", xy=(1e4, kstar_p1[idx]), xytext=(1e4, kstar_p2[idx]),
+                arrowprops=dict(arrowstyle="<->", color=INK, linewidth=1.1))
+    ax.text(7.8e3, 6.0e8, r"$\sim\!10^{6}\times$ narrower", fontsize=6.9, color=INK,
+            rotation=90, va="center", ha="right")
 
     ax.set_xlim(1e2, 1e7); ax.set_ylim(1, 1e18)
     ax.set_xlabel("column length $n$")
@@ -76,8 +77,10 @@ def figv1():
     ax.set_title(r"The testability boundary is a property of the algorithm: $\kappa^*_{f,A}=(1/C_A)^{1/p}$",
                  loc="left", fontsize=9)
     ax.grid(True, which="major", axis="y", zorder=0)
-    ax.legend(loc="lower left", fontsize=7.6, frameon=False)
+    ax.legend(loc="lower left", fontsize=7.5, frameon=True, facecolor="white",
+              edgecolor="#dddddd", framealpha=0.94)
     fig.savefig(os.path.join(OUT, "figv1_boundary.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig)
     print("wrote figv1_boundary.png")
 
 
@@ -87,7 +90,7 @@ def figv2():
     rows = [r for r in d["rows"] if r["n"] == 10000]
     fits = d["fits"]
 
-    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    fig, ax = plt.subplots(figsize=(6.4, 3.80))
     for eng, (c, mk, ls) in ENG_STYLE.items():
         pts = sorted([(r["kappa_V"], r["relerr"]) for r in rows if r["engine"] == eng])
         xs = [k for k, e in pts if e > 0]
@@ -95,23 +98,28 @@ def figv2():
         p = fits[eng]["p"]
         lab = f"{eng}  (p={p:.2f})" if p is not None else eng
         ax.loglog(xs, ys, color=c, marker=mk, linestyle=ls, linewidth=1.6,
-                  markersize=6, label=lab, markerfacecolor="white", markeredgewidth=1.3)
+                  markersize=5.8, label=lab, markerfacecolor="white", markeredgewidth=1.3)
 
     # reference slopes p=1 and p=2
     kk = np.array([1e2, 1e9])
     ax.loglog(kk, 1e-16 * kk**1, color=MUTED, linestyle=":", linewidth=1.0)
     ax.loglog(kk, 1e-16 * kk**2, color=MUTED, linestyle=":", linewidth=1.0)
-    ax.text(1.1e9, 1e-16 * (1e9)**1, r" slope $p{=}1$", fontsize=7.5, color=MUTED, va="center")
-    ax.text(3e6, 1e-16 * (3e6)**2, r"slope $p{=}2$", fontsize=7.5, color=MUTED, va="bottom", ha="right")
+    ax.text(1.15e9, 1e-16 * (1e9)**1, r"slope $p{=}1$", fontsize=7.5, color=MUTED, va="center")
+    ax.text(4.5e6, 1e-16 * (4.5e6)**2 * 0.14, r"slope $p{=}2$", fontsize=7.5, color=MUTED,
+            va="top", ha="left", bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
     ax.axhline(1.0, color=INK, linewidth=0.8, linestyle="-")
-    ax.text(1e9, 1.6, "rel err $=1$", fontsize=7, color=INK, ha="right", va="bottom")
+    ax.text(4.0e5, 2.2, "rel err $=1$", fontsize=7.2, color=INK, ha="left", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
 
+    ax.set_xlim(70, 4e9); ax.set_ylim(2e-17, 8e4)
     ax.set_xlabel(r"variance condition number $\kappa_V=\sqrt{\sum x_i^2/\sum(x_i-\bar x)^2}$")
     ax.set_ylabel("relative error vs exact rational variance")
-    ax.set_title(r"Measured error growth recovers each engine's algorithm ($n=10{,}000$)", loc="left")
+    ax.set_title(r"Measured error growth recovers each engine's algorithm ($n=10{,}000$)", loc="left", fontsize=9.2)
     ax.grid(True, which="major", axis="both", zorder=0)
-    ax.legend(loc="upper left", fontsize=7.6, frameon=False)
+    ax.legend(loc="upper left", fontsize=7.4, frameon=True, facecolor="white",
+              edgecolor="#dddddd", framealpha=0.94)
     fig.savefig(os.path.join(OUT, "figv2_exponent.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig)
     print("wrote figv2_exponent.png")
 
 
@@ -180,30 +188,45 @@ def figv4():
     ch = [c["engines"].get("clickhouse", {}).get("verdict", "-") for c in conv]
     y = np.arange(len(conv))[::-1]
 
-    fig, ax = plt.subplots(figsize=(6.6, 3.9))
-    ax.axvspan(kstar_one, 1e12, color="#fbe9e2", zorder=0)
+    fig, ax = plt.subplots(figsize=(6.6, 3.72))
+    ax.axvspan(kstar_one, 3e12, color="#fbe9e2", zorder=0)
     ax.axvline(kstar_one, color=VERM, linestyle="--", linewidth=1.8)
     ax.axvline(kstar_wel, color=BLUE, linestyle="-", linewidth=1.8)
-    ax.text(kstar_one, len(conv) - 0.3, r" $\kappa^*_{one\text{-}pass}$", color=VERM, fontsize=8, va="top")
-    ax.text(kstar_wel, len(conv) - 0.3, r" $\kappa^*_{Welford/SUM}$", color=BLUE, fontsize=8, va="top")
+    top_y = len(conv) - 0.22
+    ax.text(kstar_one * 1.15, top_y, r"$\kappa^*_{\mathrm{one\text{-}pass}}$", color=VERM,
+            fontsize=8, va="bottom", ha="left",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
+    ax.text(kstar_wel * 0.82, top_y, r"$\kappa^*_{\mathrm{Welford/SUM}}$", color=BLUE,
+            fontsize=8, va="bottom", ha="right",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
 
     for yi, (nm, kv, v) in zip(y, zip(names, kvs, ch)):
         broke = v in ("indeterminate", "ANOMALY")
-        ax.plot(kv, yi, marker="o" if broke else "s", markersize=11,
+        ax.plot(kv, yi, marker="o" if broke else "s", markersize=10.5,
                 color=VERM if broke else GREEN, markeredgecolor=INK, markeredgewidth=0.8, zorder=3)
-        ax.text(kv * (0.5 if broke else 1.7), yi, nm, fontsize=7,
-                ha="right" if broke else "left", va="center", color=INK)
+        if kv > 2e9:
+            tx, ha = kv * 0.52, "right"
+        elif broke and kv < 3e6:
+            tx, ha = kv * 1.85, "left"
+        elif not broke and kv > 1e5:
+            tx, ha = kv * 0.52, "right"
+        else:
+            tx, ha = kv * 1.85, "left"
+        ax.text(tx, yi, nm, fontsize=7.1, ha=ha, va="center", color=INK,
+                bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.75))
 
     ax.set_yticks(y); ax.set_yticklabels([])
-    ax.set_xscale("log"); ax.set_xlim(1, 1e12); ax.set_ylim(-0.7, len(conv) - 0.1)
+    ax.set_xscale("log"); ax.set_xlim(1, 3e12); ax.set_ylim(-0.82, len(conv) + 0.35)
     ax.set_xlabel(r"variance condition number $\kappa_V$ of the real column")
     ax.set_title("Ordinary storage conventions cross the one-pass boundary (circle = ClickHouse breaks)",
                  loc="left", fontsize=8.6)
     ax.legend(handles=[Patch(color=VERM, label="ClickHouse varPop indeterminate"),
                        Patch(color=GREEN, label="all engines decidable")],
-              loc="lower right", fontsize=7.6, frameon=False)
+              loc="lower right", fontsize=7.5, frameon=True, facecolor="white",
+              edgecolor="#dddddd", framealpha=0.95)
     ax.grid(True, axis="x", which="major", zorder=0)
     fig.savefig(os.path.join(OUT, "figv4_realdata.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig)
     print("wrote figv4_realdata.png")
 
 
@@ -226,26 +249,31 @@ def figv5():
     engs = sorted(var_p, key=lambda e: var_p[e])
     y = list(range(len(engs)))
 
-    fig, ax = plt.subplots(figsize=(6.6, 3.8))
-    ax.axvspan(1.7, 2.5, color="#fbe9e2", zorder=0)
+    fig, ax = plt.subplots(figsize=(6.6, 3.65))
+    ax.axvspan(1.7, 2.55, color="#fbe9e2", zorder=0)
     ax.axvline(1.0, color=MUTED, ls="--", lw=1.2); ax.axvline(2.0, color=MUTED, ls="--", lw=1.2)
-    ax.text(1.0, len(engs) - 0.3, " p=1 stable", color=MUTED, fontsize=8, va="top")
-    ax.text(2.0, len(engs) - 0.3, " p=2 one-pass", color=VERM, fontsize=8, va="top")
+    top_y = len(engs) - 0.15
+    ax.text(1.02, top_y, "$p{=}1$ stable", color=MUTED, fontsize=8, va="bottom", ha="left",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
+    ax.text(2.02, top_y, "$p{=}2$ one-pass", color=VERM, fontsize=8, va="bottom", ha="left",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
     for yi, e in zip(y, engs):
         c = CLASS_COLOR.get(var_cls[e], INK)
-        ax.plot(var_p[e], yi, "o", ms=11, color=c, mec=INK, mew=0.8, zorder=3)
+        ax.plot(var_p[e], yi, "o", ms=10.5, color=c, mec=INK, mew=0.8, zorder=3)
         if e in cov_p:
-            ax.plot(cov_p[e], yi, "D", ms=7, color="white", mec=c, mew=1.6, zorder=3)
+            ax.plot(cov_p[e], yi, "D", ms=6.8, color="white", mec=c, mew=1.6, zorder=3)
         lbl = e + ("" if e in cov_p else "  (no covar)")
-        ax.text(min(var_p[e], cov_p.get(e, 9)) - 0.05, yi, lbl, ha="right", va="center", fontsize=8)
+        ax.text(min(var_p[e], cov_p.get(e, 9)) - 0.05, yi, lbl, ha="right", va="center", fontsize=7.8)
     ax.set_yticks(y); ax.set_yticklabels([var_cls[e] for e in engs], fontsize=7.5)
-    ax.set_xlim(0.4, 2.4); ax.set_ylim(-0.6, len(engs) - 0.2)
+    ax.set_xlim(0.32, 2.55); ax.set_ylim(-0.65, len(engs) + 0.45)
     ax.set_xlabel("measured error exponent $p$   (circle = variance, diamond = covariance)")
-    ax.set_title("The one-pass choice is a concentrated, engine-level outlier", loc="left", fontsize=9.5)
+    ax.set_title("The one-pass choice is a concentrated, engine-level outlier", loc="left", fontsize=9.3)
     ax.legend(handles=[Patch(color=c, label=k) for k, c in CLASS_COLOR.items()],
-              loc="lower right", fontsize=7, frameon=False, title="engine class", title_fontsize=7.5)
+              loc="lower right", fontsize=7, frameon=True, facecolor="white",
+              edgecolor="#dddddd", framealpha=0.95, title="engine class", title_fontsize=7.5)
     ax.grid(True, axis="x", zorder=0)
     fig.savefig(os.path.join(OUT, "figv5_taxonomy.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig)
     print("wrote figv5_taxonomy.png")
 
 
